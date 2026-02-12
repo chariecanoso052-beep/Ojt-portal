@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WVSU-PC | CloudTrack OJT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f8fafc; margin: 0; overflow-x: hidden; }
+        #app-shell { display: none; flex-direction: column; min-height: 100vh; }
+        #sidebar { position: fixed; top: 0; left: -300px; width: 280px; height: 100%; background: #ffffff; z-index: 1000; transition: 0.3s ease-out; box-shadow: 10px 0 30px rgba(0,0,0,0.05); }
+        #sidebar.open { left: 0; }
+        #overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); z-index: 999; }
+        .tab-section { display: none; padding: 20px; animation: slideUp 0.2s ease-out; }
+        .tab-section.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .nav-btn { width: 100%; text-align: left; padding: 16px; color: #64748b; font-weight: 800; border: none; background: none; border-radius: 14px; margin-bottom: 4px; cursor: pointer; transition: 0.2s; }
+        .nav-btn.active { background: #eff6ff; color: #2563eb; }
+        .card { background: white; border-radius: 24px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); border: 1px solid #f1f5f9; margin-bottom: 15px; }
+        input.profile-input { width: 100%; padding: 12px; margin-top: 5px; border-radius: 10px; border: 1px solid #e2e8f0; font-weight: 600; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div id="portal-selector" style="position:fixed; inset:0; z-index:3000; background:#f8fafc; display:flex; align-items:center; justify-content:center; padding:20px;">
+        <div style="text-align:center; max-width:800px; width:100%;">
+            <div style="margin-bottom:40px;">
+                <div style="width:70px; height:70px; background:#2563eb; border-radius:20px; display:flex; align-items:center; justify-content:center; color:white; font-size:30px; margin:0 auto 20px;">
+                    <i class="fas fa-university"></i>
+                </div>
+                <h1 style="font-weight:900; font-size:26px; color:#0f172a;">WVSU Pototan Campus</h1>
+                <p style="color:#64748b; font-weight:600;">OJT Management Portal</p>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:20px;">
+                <div onclick="showLogin('student')" class="card" style="cursor:pointer;">
+                    <i class="fas fa-user-graduate" style="font-size:40px; color:#2563eb; margin-bottom:15px;"></i>
+                    <h3 style="font-weight:900;">Student Portal</h3>
+                </div>
+                <div onclick="showLogin('professor')" class="card" style="cursor:pointer;">
+                    <i class="fas fa-chalkboard-teacher" style="font-size:40px; color:#1e293b; margin-bottom:15px;"></i>
+                    <h3 style="font-weight:900;">Professor Portal</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="login-modal" style="display:none; position:fixed; inset:0; z-index:4000; background:rgba(15, 23, 42, 0.8); backdrop-filter:blur(5px); align-items:center; justify-content:center; padding:20px;">
+        <div style="background:white; padding:40px 30px; border-radius:32px; width:100%; max-width:380px;">
+            <h2 id="login-title" style="font-weight:900; font-size:22px; margin-bottom:20px;">Login</h2>
+            <input type="text" id="user-name" placeholder="Full Name" class="profile-input" style="margin-bottom:10px;">
+            <input type="password" id="user-id" placeholder="ID / Password" class="profile-input" style="margin-bottom:20px;">
+            <button onclick="auth()" style="width:100%; padding:16px; background:#2563eb; color:white; border-radius:14px; font-weight:800;">ENTER SYSTEM</button>
+            <button onclick="location.reload()" style="width:100%; margin-top:10px; color:#94a3b8; font-size:13px;">Go Back</button>
+        </div>
+    </div>
+
+    <div id="overlay" onclick="toggleMenu()"></div>
+    <aside id="sidebar">
+        <div style="padding:30px 20px; border-bottom:1px solid #f1f5f9;">
+            <p style="color:#2563eb; font-weight:900; font-size:12px; margin:0;">CLOUDTRACK</p>
+            <span id="sidebar-role" style="font-weight:900; font-size:18px; color:#1e293b;">OJT Suite</span>
+        </div>
+        <nav id="nav-container" style="padding:15px;"></nav>
+        <button onclick="location.reload()" style="position:absolute; bottom:20px; left:20px; right:20px; padding:16px; background:#fee2e2; color:#ef4444; border-radius:14px; font-weight:800;">LOGOUT</button>
+    </aside>
+
+    <div id="app-shell">
+        <header style="background:white; padding:15px 20px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #f1f5f9;">
+            <button onclick="toggleMenu()" style="background:#f8fafc; border:none; width:44px; height:44px; border-radius:12px;"><i class="fas fa-bars-staggered"></i></button>
+            <div id="clock" style="font-weight:800; color:#2563eb;">00:00:00 PM</div>
+            <div id="avatar" style="width:40px; height:40px; background:#1e293b; border-radius:12px; color:white; display:flex; align-items:center; justify-content:center; font-weight:900;">?</div>
+        </header>
+
+        <main>
+            <section id="tab-dash" class="tab-section">
+                <h1 style="font-size:24px; font-weight:900; margin-bottom:20px;">Attendance</h1>
+                <div class="card" style="text-align:center;">
+                    <div id="status-ring" style="width:100px; height:100px; border:4px solid #f1f5f9; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px;">
+                        <i id="status-icon" class="fas fa-fingerprint" style="font-size:30px; color:#cbd5e1;"></i>
+                    </div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                        <button id="in-btn" onclick="logTime('IN')" style="padding:15px; border-radius:12px; font-weight:800; background:#2563eb; color:white;">TIME IN</button>
+                        <button id="out-btn" onclick="logTime('OUT')" disabled style="padding:15px; border-radius:12px; font-weight:800; background:#f1f5f9; color:#cbd5e1;">TIME OUT</button>
+                    </div>
+                    <div id="log-feed" style="margin-top:20px; text-align:left;"></div>
+                </div>
+            </section>
+
+            <section id="tab-profile" class="tab-section">
+                <h2 style="font-weight:900; font-size:22px; margin-bottom:20px;">My Profile</h2>
+                <div class="card">
+                    <label style="font-size:11px; font-weight:800; color:#64748b;">FULL NAME</label>
+                    <input type="text" id="prof-name" class="profile-input" readonly style="background:#f8fafc;">
+                    
+                    <label style="font-size:11px; font-weight:800; color:#64748b; margin-top:15px; display:block;">HOME ADDRESS</label>
+                    <input type="text" id="prof-address" class="profile-input" placeholder="e.g. Pototan, Iloilo">
+                    
+                    <label style="font-size:11px; font-weight:800; color:#64748b; margin-top:15px; display:block;">GMAIL ADDRESS</label>
+                    <input type="email" id="prof-email" class="profile-input" placeholder="student@gmail.com">
+                    
+                    <label style="font-size:11px; font-weight:800; color:#64748b; margin-top:15px; display:block;">CONTACT NUMBER</label>
+                    <input type="text" id="prof-contact" class="profile-input" placeholder="09123456789">
+                    
+                    <button onclick="saveProfile()" style="width:100%; padding:14px; background:#10b981; color:white; border-radius:12px; font-weight:800; margin-top:20px;">SAVE PROFILE</button>
+                </div>
+            </section>
+
+            <section id="tab-prof-monitor" class="tab-section">
+                <h2 style="font-weight:900; font-size:22px; margin-bottom:20px;">Attendance Logs</h2>
+                <div id="attendance-container"></div>
+            </section>
+
+            <section id="tab-prof-students" class="tab-section">
+                <h2 style="font-weight:900; font-size:22px; margin-bottom:20px;">Student Profiles</h2>
+                <div id="profiles-container"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        let currentUser = { role: '', name: '', id: '' };
+
+        function toggleMenu() {
+            const sb = document.getElementById('sidebar');
+            const ov = document.getElementById('overlay');
+            sb.classList.toggle('open');
+            ov.style.display = sb.classList.contains('open') ? 'block' : 'none';
+        }
+
+        function showLogin(role) {
+            currentUser.role = role;
+            document.getElementById('login-modal').style.display = 'flex';
+        }
+
+        function auth() {
+            const name = document.getElementById('user-name').value;
+            const pass = document.getElementById('user-id').value;
+            if(!name || !pass) return alert("Fill all fields");
+
+            if(currentUser.role === 'professor') {
+                if(name === "Prof_Va-ay" && pass === "12345") setupPortal(name);
+                else alert("Wrong Credentials");
+            } else {
+                currentUser.id = pass;
+                setupPortal(name);
+                loadStudentOwnProfile(); // Load student's saved data if any
+            }
+        }
+
+        function setupPortal(name) {
+            currentUser.name = name;
+            document.getElementById('portal-selector').style.display = 'none';
+            document.getElementById('login-modal').style.display = 'none';
+            document.getElementById('app-shell').style.display = 'flex';
+            document.getElementById('avatar').innerText = name[0];
+            
+            const nav = document.getElementById('nav-container');
+            if(currentUser.role === 'student') {
+                document.getElementById('prof-name').value = name;
+                nav.innerHTML = `
+                    <button onclick="switchTab('dash')" class="nav-btn active"><i class="fas fa-clock mr-3"></i> Attendance</button>
+                    <button onclick="switchTab('profile')" class="nav-btn"><i class="fas fa-user mr-3"></i> My Profile</button>`;
+                switchTab('dash');
+            } else {
+                nav.innerHTML = `
+                    <button onclick="switchTab('prof-monitor')" class="nav-btn active"><i class="fas fa-list mr-3"></i> Attendance Logs</button>
+                    <button onclick="switchTab('prof-students')" class="nav-btn"><i class="fas fa-address-book mr-3"></i> Student Profiles</button>`;
+                switchTab('prof-monitor');
+            }
+        }
+
+        function switchTab(id) {
+            document.querySelectorAll('.tab-section').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + id).classList.add('active');
+            if(id === 'prof-monitor') renderAttendance();
+            if(id === 'prof-students') renderProfiles();
+            const sb = document.getElementById('sidebar');
+            if(sb.classList.contains('open')) toggleMenu();
+        }
+
+        // --- STUDENT LOGIC ---
+        function saveProfile() {
+            const profile = {
+                id: currentUser.id,
+                name: currentUser.name,
+                address: document.getElementById('prof-address').value,
+                email: document.getElementById('prof-email').value,
+                contact: document.getElementById('prof-contact').value
+            };
+            
+            let directory = JSON.parse(localStorage.getItem('ojt_directory')) || {};
+            directory[currentUser.id] = profile; // Save/Update by ID
+            localStorage.setItem('ojt_directory', JSON.stringify(directory));
+            alert("Profile Saved!");
+        }
+
+        function loadStudentOwnProfile() {
+            let directory = JSON.parse(localStorage.getItem('ojt_directory')) || {};
+            if(directory[currentUser.id]) {
+                const p = directory[currentUser.id];
+                document.getElementById('prof-address').value = p.address;
+                document.getElementById('prof-email').value = p.email;
+                document.getElementById('prof-contact').value = p.contact;
+            }
+        }
+
+        function logTime(type) {
+            const log = { 
+                name: currentUser.name, 
+                id: currentUser.id, 
+                type, 
+                time: new Date().toLocaleTimeString(), 
+                date: new Date().toLocaleDateString() 
+            };
+            let logs = JSON.parse(localStorage.getItem('ojt_logs')) || [];
+            logs.unshift(log);
+            localStorage.setItem('ojt_logs', JSON.stringify(logs));
+            
+            document.getElementById('in-btn').disabled = (type === 'IN');
+            document.getElementById('out-btn').disabled = (type === 'OUT');
+            document.getElementById('log-feed').innerHTML = `<div class="card" style="background:#eff6ff; color:#2563eb; font-weight:700;">Last Action: ${type} at ${log.time}</div>` + document.getElementById('log-feed').innerHTML;
+        }
+
+        // --- PROFESSOR LOGIC ---
+        function renderAttendance() {
+            const logs = JSON.parse(localStorage.getItem('ojt_logs')) || [];
+            document.getElementById('attendance-container').innerHTML = logs.map(l => `
+                <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+                    <div><b style="color:#1e293b;">${l.name}</b><br><small>${l.date}</small></div>
+                    <div style="text-align:right;"><span style="color:${l.type=='IN'?'#10b981':'#ef4444'}; font-weight:900;">${l.type}</span><br><small>${l.time}</small></div>
+                </div>
+            `).join('') || '<p style="text-align:center; color:#94a3b8;">No logs today.</p>';
+        }
+
+        function renderProfiles() {
+            const directory = JSON.parse(localStorage.getItem('ojt_directory')) || {};
+            const students = Object.values(directory);
+            document.getElementById('profiles-container').innerHTML = students.map(s => `
+                <div class="card">
+                    <div style="display:flex; align-items:center; margin-bottom:10px;">
+                        <div style="width:40px; height:40px; background:#f1f5f9; border-radius:10px; display:flex; align-items:center; justify-content:center; color:#2563eb; font-weight:900; margin-right:12px;">${s.name[0]}</div>
+                        <div><b style="font-size:16px;">${s.name}</b><br><small style="color:#64748b;">ID: ${s.id}</small></div>
+                    </div>
+                    <div style="font-size:13px; color:#475569; line-height:1.6;">
+                        <p><i class="fas fa-map-marker-alt mr-2" style="width:15px;"></i> ${s.address || 'Not Set'}</p>
+                        <p><i class="fas fa-envelope mr-2" style="width:15px;"></i> ${s.email || 'Not Set'}</p>
+                        <p><i class="fas fa-phone mr-2" style="width:15px;"></i> ${s.contact || 'Not Set'}</p>
+                    </div>
+                </div>
+            `).join('') || '<p style="text-align:center; color:#94a3b8;">No student profiles saved yet.</p>';
+        }
+
+        setInterval(() => { document.getElementById('clock').innerText = new Date().toLocaleTimeString(); }, 1000);
+    </script>
+</body>
+</html>
